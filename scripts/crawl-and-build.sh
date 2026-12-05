@@ -16,9 +16,12 @@ echo "=========================================="
 # Parse the YAML with pyyaml, run via uv so no project dependency is needed
 # Each entry is emitted as "url|commonProductName" (empty when not set)
 URLS=()
+TARGETS="$(uv run --directory "$PROJECT_ROOT/src_crawler" --with pyyaml python -c 'import sys, yaml; [print(item["url"] + "|" + str(item.get("commonProductName") or "")) for item in yaml.safe_load(open(sys.argv[1])) or []]' "$CONFIG_FILE")"
 while read -r target; do
-    URLS+=("$target")
-done < <(uv run --directory "$PROJECT_ROOT/src_crawler" --with pyyaml python -c 'import sys, yaml; [print(item["url"] + "|" + str(item.get("commonProductName") or "")) for item in yaml.safe_load(open(sys.argv[1])) or []]' "$CONFIG_FILE")
+    [ -n "$target" ] && URLS+=("$target")
+done <<EOF
+$TARGETS
+EOF
 
 if [ ${#URLS[@]} -eq 0 ]; then
     echo "Error: no URLs found in $CONFIG_FILE"
